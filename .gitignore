@@ -48,6 +48,44 @@ carousel_check.txt
 # Local setup scripts (use README instead)
 github_setup.bat
 
+# Test & dev artifacts
+test_*.py
+replace_test_info.py
+restored_*.js
+task_progress.md
+
+# Documentation artifacts
+编码*.md
+测试*.md
+总结*.md
+测试路线图指南.md
+
+# ML model artifacts (downloaded/generated)
+*.pt
+*.pth
+*.h5
+*.onnx
+*.pkl
+/backend/ml/models/
+/backend/ml/data/
+/scripts/*.py
+!/scripts/__init__.py
+/scripts/__pycache__/
+
+# Deployment config (contains secrets)
+/deployment/
+/deploy/
+*.bat
+*.sh
+*.ps1
+Procfile
+runtime.txt
+requirements.txt
+!backend/requirements.txt
+!backend/runtime.txt
+!backend/Procfile
+!deployment/Procfile
+
 # Frontend build artifacts (already covered in frontend/.gitignore)
 # but adding here for completeness
 /frontend/node_modules/

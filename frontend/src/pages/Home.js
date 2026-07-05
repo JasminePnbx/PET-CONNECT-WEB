@@ -71,7 +71,7 @@ const Home = () => {
     fetchCarousel();
   }, []);
 
-  // 轮播是异步渲染的，Bootstrap 的 data-bs-ride 不会自动初始化，故手动启用自动轮播
+  // 手动初始化 Bootstrap 轮播（异步渲染时 data-bs-ride 不会自动生效）
   useEffect(() => {
     if (carouselLoading || carouselItems.length === 0 || !carouselRef.current) return undefined;
     const instance = Carousel.getOrCreateInstance(carouselRef.current, { interval: 5000, ride: 'carousel' });

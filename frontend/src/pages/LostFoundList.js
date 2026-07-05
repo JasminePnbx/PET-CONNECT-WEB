@@ -32,21 +32,15 @@ const LostFoundList = () => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
 
-  // 附近搜索
   const [nearbyMode, setNearbyMode] = useState(false);
   const [nearbyLoading, setNearbyLoading] = useState(false);
   const [nearbyError, setNearbyError] = useState(null);
   const [userLocation, setUserLocation] = useState(null);
   const [nearbyRadius, setNearbyRadius] = useState(5);
-  const [nearbyLocationFixed, setNearbyLocationFixed] = useState(null); // 固定用户位置，避免重复定位
+  const [nearbyLocationFixed, setNearbyLocationFixed] = useState(null);
 
-  // 悬赏筛
   const [hasReward, setHasReward] = useState(false);
-
-  // 地图显示
   const [showMap, setShowMap] = useState(false);
-
-  // 当前用户ID（用于显示管理按钮）
   const [currentUserId, setCurrentUserId] = useState(null);
   const [modal, setModal] = useState(null);
   const [modalSubmitting, setModalSubmitting] = useState(false);

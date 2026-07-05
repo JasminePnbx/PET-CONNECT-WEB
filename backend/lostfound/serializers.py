@@ -7,12 +7,14 @@ from .models import LostFoundPost
 
 
 def _round_coordinate(value):
+    """坐标四舍五入到6位小数（约10米精度）"""
     if value is None or value == '':
         return None
     return Decimal(str(value)).quantize(Decimal('0.000001'), rounding=ROUND_HALF_UP)
 
 
 class CoordinateField(serializers.DecimalField):
+    """自定义坐标字段 — 接收前端坐标时自动四舍五入"""
     def __init__(self, **kwargs):
         kwargs.setdefault('max_digits', 9)
         kwargs.setdefault('decimal_places', 6)
@@ -27,6 +29,9 @@ class CoordinateField(serializers.DecimalField):
 
 
 class LostFoundPostSerializer(serializers.ModelSerializer):
+    """
+    报失/寻主序列化器 — 额外提供发布者详情、脱敏电话、坐标自动四舍五入
+    """
     publisher = UserSerializer(read_only=True)
     latitude = CoordinateField()
     longitude = CoordinateField()
@@ -38,6 +43,7 @@ class LostFoundPostSerializer(serializers.ModelSerializer):
         read_only_fields = ['publisher', 'created_at', 'updated_at', 'contact_phone_display']
 
     def get_contact_phone_display(self, obj):
+        """电话号码脱敏 — 本人/管理员可见完整号码，其他人中间四位隐藏"""
         request = self.context.get('request')
         phone = obj.contact_phone
         if not phone:
@@ -53,8 +59,9 @@ class LostFoundPostSerializer(serializers.ModelSerializer):
         return phone_str[:3] + '****'
 
     def validate_photo_urls(self, value):
+        """校验至少上传1张照片"""
         if not value or not isinstance(value, list) or len(value) < 1:
-            raise serializers.ValidationError('\u8bf7\u81f3\u5c11\u4e0a\u4f20 1 \u5f20\u5ba0\u7269\u7167\u7247')
+            raise serializers.ValidationError('请至少上传 1 张宠物照片')
         return value
 
     def validate_address_text(self, value):

@@ -11,7 +11,7 @@ const TYPE_TABS = [
     .map(([key, label]) => ({ key, label })),
 ];
 
-// 文章状态：0=草稿，1=已发布，2=已下线（仅管理员能在前台看到非已发布文章）
+// 文章状态徽章配置（仅管理员可见非已发布状态）
 const STATUS_BADGES = {
   0: { label: '草稿', className: 'bg-secondary' },
   2: { label: '已下线', className: 'bg-danger' },
@@ -28,7 +28,6 @@ const CmsList = () => {
   const [error, setError] = useState(null);
   const debounceRef = useRef(null);
 
-  // 加载文章列表
   const fetchArticles = useCallback(async () => {
     try {
       setLoading(true);

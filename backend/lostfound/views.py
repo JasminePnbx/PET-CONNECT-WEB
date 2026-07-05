@@ -12,7 +12,7 @@ from .serializers import LostFoundPostSerializer
 
 
 def _haversine_distance(lat1, lon1, lat2, lon2):
-    """Haversine 鍏紡璁＄畻涓ょ偣闂磋窛绂伙紙鍏噷锛�"""
+    """Haversine 公式计算两点间球面距离（公里），用于附近搜索"""
     R = 6371
     d_lat = math.radians(float(lat2) - float(lat1))
     d_lon = math.radians(float(lon2) - float(lon1))
@@ -25,7 +25,12 @@ def _haversine_distance(lat1, lon1, lat2, lon2):
 
 
 class LostFoundPostViewSet(viewsets.ModelViewSet):
-    """鎶ュけ/瀵讳富 CRUD"""
+    """
+    报失/寻主 CRUD
+    - 游客：查看列表/详情/附近搜索
+    - 登录用户：发布/修改/删除自己的发布
+    - 管理员：管理全部
+    """
     queryset = LostFoundPost.objects.select_related('publisher').all()
     serializer_class = LostFoundPostSerializer
 
@@ -35,7 +40,9 @@ class LostFoundPostViewSet(viewsets.ModelViewSet):
         return [permissions.IsAuthenticated(), IsActiveUser()]
 
     def get_queryset(self):
+        """支持按 post_type/status/search/has_reward/species_keyword 筛选"""
         qs = super().get_queryset()
+
         post_type = self.request.query_params.get('post_type')
         status_val = self.request.query_params.get('status')
         if post_type:
@@ -50,20 +57,23 @@ class LostFoundPostViewSet(viewsets.ModelViewSet):
         search_q = (self.request.query_params.get('q') or self.request.query_params.get('search') or '').strip()
         if search_q:
             qs = qs.filter(
-                Q(pet_species__icontains=search_q)
-                | Q(features__icontains=search_q)
-                | Q(address_text__icontains=search_q)
+                Q(pet_species__icontains=search_q) |
+                Q(features__icontains=search_q) |
+                Q(address_text__icontains=search_q)
             )
+
         species_kw = (self.request.query_params.get('species_keyword') or '').strip()
         if species_kw:
             qs = qs.filter(pet_species__icontains=species_kw)
+
         return qs
 
     def perform_create(self, serializer):
+        """发布时自动设置发布者，有坐标无地址时调用逆地理编码"""
         lat = serializer.validated_data.get('latitude')
         lon = serializer.validated_data.get('longitude')
         address_text = serializer.validated_data.get('address_text', '')
-        # 鏈夊潗鏍囦絾鏃犲湴鍧€鏃讹紝鑷姩閫嗗湴鐞嗙紪鐮�
+
         if lat is not None and lon is not None and not address_text:
             try:
                 import requests
@@ -77,9 +87,11 @@ class LostFoundPostViewSet(viewsets.ModelViewSet):
                         serializer.validated_data['address_text'] = display_name
             except Exception:
                 pass
+
         serializer.save(publisher=self.request.user)
 
     def perform_update(self, serializer):
+        """仅发布者本人或管理员可修改"""
         instance = self.get_object()
         if instance.publisher != self.request.user and getattr(self.request.user.profile, 'role', None) != 'admin':
             raise PermissionDenied('Not allowed to update this post')
@@ -87,37 +99,37 @@ class LostFoundPostViewSet(viewsets.ModelViewSet):
 
     @action(detail=False, methods=['get'])
     def my_posts(self, request):
-        """褰撳墠鐢ㄦ埛鐨勫彂甯冭褰�"""
+        """当前用户的发布列表"""
         qs = self.get_queryset().filter(publisher=request.user)
         serializer = self.get_serializer(qs, many=True)
         return Response(serializer.data)
 
     @action(detail=False, methods=['get'], url_path='nearby')
     def nearby(self, request):
-        """闄勮繎鎼滅储锛氭牴鎹粡绾害鏌ユ壘鎸囧畾鑼冨洿鍐呯殑璁板綍"""
+        """
+        附近搜索 — 根据经纬度和半径查找记录，按距离升序返回
+        URL: /api/lost-found/nearby/?lat=23.12&lon=113.25&radius=5&post_type=lost
+        """
         try:
             lat = float(request.query_params.get('lat', 0))
             lon = float(request.query_params.get('lon', 0))
             radius_km = float(request.query_params.get('radius', 5))
         except (TypeError, ValueError):
             return Response(
-                {'detail': '璇锋彁渚涙湁鏁堢殑缁忕含搴﹀弬鏁帮紙lat, lon锛�'},
+                {'detail': '请提供有效的经纬度参数（lat, lon）'},
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
         if not lat or not lon:
             return Response(
-                {'detail': '璇锋彁渚涚粡绾害鍙傛暟'},
+                {'detail': '请提供经纬度参数'},
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
         post_type = request.query_params.get('post_type')
         status_filter = request.query_params.get('status', 'searching')
 
-        qs = self.get_queryset().filter(
-            latitude__isnull=False,
-            longitude__isnull=False,
-        )
+        qs = self.get_queryset().filter(latitude__isnull=False, longitude__isnull=False)
         if post_type:
             qs = qs.filter(post_type=post_type)
         if status_filter:

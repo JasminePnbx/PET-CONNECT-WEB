@@ -7,12 +7,11 @@ import { formatApiError, roundCoordinate } from '../utils/apiError';
 
 /**
  * GCJ-02 转 WGS-84（火星坐标系 → GPS 标准坐标系）
- * 高德地图使用 GCJ-02，Leaflet/OpenStreetMap 使用 WGS-84
- * 如果不转换，高德搜索到的坐标在 Leaflet 地图上会有几百米偏移
+ * 高德使用 GCJ-02，Leaflet/OSM 使用 WGS-84，不转换会有几百米偏移
  */
 function gcj02ToWgs84(lat, lng) {
-  const a = 6378245.0; // 长半轴
-  const ee = 0.00669342162296594323; // 扁率
+  const a = 6378245.0;
+  const ee = 0.00669342162296594323;
 
   function transformLat(x, y) {
     let ret = -100.0 + 2.0 * x + 3.0 * y + 0.2 * y * y + 0.1 * x * y + 0.2 * Math.sqrt(Math.abs(x));
@@ -82,13 +81,10 @@ async function amapPlaceText(keywords, city = '成都') {
 
 /**
  * 高德地图逆地理编码（坐标 → 文字地址）
- * 注意：传入的坐标需要是 GCJ-02 坐标系
- * 因为 Leaflet 地图用的是 WGS-84，所以需要先转成 GCJ-02 再请求高德 API
+ * 高德使用 GCJ-02，Leaflet 使用 WGS-84，高德 API 会自动处理坐标转换
  * https://restapi.amap.com/v3/geocode/regeo
  */
 async function amapRegeo(lat, lng) {
-  // 将 WGS-84 转回 GCJ-02 再请求高德 API
-  // 简单近似：直接用 WGS-84 坐标请求高德逆地理编码，高德会自动处理
   const location = `${lng},${lat}`;
   const url =
     `https://restapi.amap.com/v3/geocode/regeo?key=${AMAP_KEY}` +
@@ -123,7 +119,7 @@ const LostFoundPublish = () => {
   const [error, setError] = useState('');
   const [photoError, setPhotoError] = useState('');
   const [mapReady, setMapReady] = useState(false);
-  const mapCenter = useMemo(() => [30.5728, 104.0668], []); // 默认成都
+  const mapCenter = useMemo(() => [30.5728, 104.0668], []); // 默认成都中心坐标
   const mapRef = useRef(null);
   const markerRef = useRef(null);
   const leafletMapRef = useRef(null);

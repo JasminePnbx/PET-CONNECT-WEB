@@ -8,7 +8,7 @@ from .serializers import PortalCarouselSerializer
 
 
 class PortalCarouselViewSet(viewsets.ModelViewSet):
-    """\u9996\u9875\u8f6e\u64ad\u56fe\u7ba1\u7406"""
+    """首页轮播图 CRUD — 游客仅可查看已上线轮播图，管理员可管理全部"""
     queryset = PortalCarousel.objects.all()
     serializer_class = PortalCarouselSerializer
 
@@ -33,7 +33,7 @@ class PortalCarouselViewSet(viewsets.ModelViewSet):
 
 
 class PortalStatsView(APIView):
-    """\u9996\u9875\u6838\u5fc3\u6570\u636e\u7edf\u8ba1"""
+    """首页核心数据统计 — 聚合 rescue/pets/lostfound 模块的统计数据"""
     authentication_classes = []
     permission_classes = [permissions.AllowAny]
 
@@ -53,7 +53,7 @@ class PortalStatsView(APIView):
 
 
 class PortalDashboardView(APIView):
-    """\u9996\u9875\u6700\u65b0\u52a8\u6001\u805a\u5408"""
+    """首页最新动态聚合 — 聚合公告、科普、紧急寻主、可领养宠物等模块的最新数据"""
     authentication_classes = []
     permission_classes = [permissions.AllowAny]
 
